@@ -5,5 +5,5 @@ build/
 .flutter-plugins-dependencies
 *.iml
 .idea/
-android/
-ios/
+/android/
+/ios/
