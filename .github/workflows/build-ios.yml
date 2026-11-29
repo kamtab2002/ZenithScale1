@@ -1,0 +1,40 @@
+name: Build iOS (unsigned IPA)
+
+# Runs only when started by hand (Actions tab -> Build iOS -> Run workflow),
+# because macOS minutes count 10x in private repositories.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        run: flutter create --platforms=android,ios --org ir.personal --project-name zenith_app .
+
+      - name: Add Bluetooth permissions
+        run: python3 tool/patch_platforms.py
+
+      - run: flutter pub get
+
+      - name: Build (no code signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry zenith_app.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zenith-app-ipa
+          path: build/ios/iphoneos/zenith_app.ipa
